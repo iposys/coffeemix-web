@@ -74,6 +74,8 @@
   .opt { display:flex; gap:8px; } .opt .chip { flex:1; text-align:center; }
   .opt-h { font-weight:700; margin:14px 0 6px; font-size:15px; } .opt-h:first-of-type { margin-top:4px; }
   ul.plain li .del { flex:none; border:1px solid var(--line); background:#fff; border-radius:10px; padding:6px 10px; font:inherit; font-size:14px; color:#B3261E; cursor:pointer; }
+  ul.plain li.gone, ul.plain li.gone b, ul.plain li.gone .muted { color:#9A8F86; } ul.plain li.gone b { font-weight:500; }
+  ul.plain li .tag { flex:none; align-self:center; font-size:13px; color:#9A8F86; border:1px dashed var(--line); border-radius:10px; padding:3px 8px; }
   ul.plain li .del.sure { background:#B3261E; border-color:#B3261E; color:#fff; }
   .pickgrid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
   .pickbtn { min-height:62px; border:1px solid var(--line); background:#fff; border-radius:12px; font:inherit; font-size:18px; font-weight:700; color:var(--brand2); cursor:pointer; padding:8px 6px; }
@@ -174,7 +176,7 @@
       <button class="btn" id="addHoliday">모두 쉼 넣기</button>
       <div class="msg" id="hMsg"></div>
     </div>
-    <div class="card"><h2>앞으로 쉬는 날</h2><ul class="plain" id="holidayList"></ul>
+    <div class="card"><h2>쉬는 날</h2><p class="muted" style="margin-top:0">흐린 줄은 이미 지난 휴일·휴가(최근 2개, 보기만).</p><ul class="plain" id="holidayList"></ul>
       <button class="btn ghost" id="moreHolidays" type="button" style="display:none"></button></div>
     <p class="muted">지난 날짜는 넣거나 뺄 수 없습니다(지난 당번이 바뀌지 않게). 이미 시작된 휴일을 빼면 오늘부터만 빠집니다. 두 사람만 먹는 날은 "먹는 사람" 탭에서 고릅니다.</p>
   </section>
@@ -464,6 +466,13 @@
   function renderOff() {
     ['hStart', 'hEnd'].forEach(function (id) { $(id).min = S.today; });
     var hl = $('holidayList'); hl.innerHTML = '';
+    // (v1.6.1) 지난 휴일·휴가 2개: 흐린 글씨, 빼기 단추 없음(지난 기록 고정). 서버는 최근 것 먼저 → 날짜 순(오래된 것 위)으로
+    (S.pastHolidays || []).slice().reverse().forEach(function (h) {
+      var li = el('li', 'gone'), left = el('span', 'wrap');
+      left.appendChild(el('b', null, h.name)); left.appendChild(el('div', 'muted', span(h.start, h.end)));
+      li.appendChild(left); li.appendChild(el('span', 'tag', '지남'));
+      hl.appendChild(li);
+    });
     if (!S.holidays.length) hl.appendChild(el('li', 'muted', '앞으로 넣은 휴일이 없습니다.'));
     var hs = showAllHolidays ? S.holidays : S.holidays.slice(0, 8);
     $('moreHolidays').style.display = S.holidays.length > 8 ? 'block' : 'none';
