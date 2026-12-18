@@ -70,6 +70,7 @@
   .offday { color:var(--accent); font-weight:700; }
   .subst { color:var(--sub); font-size:14px; }
   #upcoming li > span:first-child, #past li > span:first-child { white-space:nowrap; flex:none; }
+  .who { text-align:right; } .who b { white-space:nowrap; } .who .subst, .who .calc { font-size:13px; }
   .past h2, .past li, .past li b { color:var(--sub); } .past li b { font-weight:600; } .past .calc { font-size:13px; font-weight:400; }
   .opt { display:flex; gap:8px; } .opt .chip { flex:1; text-align:center; }
   .opt-h { font-weight:700; margin:14px 0 6px; font-size:15px; } .opt-h:first-of-type { margin-top:4px; }
@@ -326,7 +327,8 @@
       c.appendChild(el('div', 'off', '오늘은 쉬는 날'));
       c.appendChild(el('div', 'muted', (S.kind === 'holiday' ? '휴일 · ' : '') + S.off + ' · 당번 없음 · 주문을 받지 않습니다'));
       if (S.lost) c.appendChild(el('div', 'subst', '휴일 건너뛰기: ' + S.lost + ' 차례는 없어짐'));
-      c.appendChild(el('div', 'muted', '다음 당번: ' + md(S.next.date) + ' (' + S.next.weekday + ') ' + S.next.duty + (S.next.two ? ' · ' + pickName(S.next) : '')));
+      var nx = c.appendChild(el('div', 'muted', '다음 당번: ' + md(S.next.date) + ' (' + S.next.weekday + ') '));   // (v1.6.2) 모두 / 2인(짝) 다음에 이름(목록 줄과 같은 모양)
+      if (S.next.duty) { nx.appendChild(el('span', 'subst', pickName(S.next) + ' ')); nx.appendChild(el('span', null, S.next.duty)); }
     } else {
       c.appendChild(el('div', 'muted', '오늘 커피 당번'));
       c.appendChild(el('div', 'big', S.duty));
@@ -340,11 +342,13 @@
       if (u.kind === 'holiday') { var hb = el('span', 'wrap'); hb.appendChild(el('span', 'offday', '휴일 · ' + u.off)); if (u.lost) hb.appendChild(el('span', 'subst', ' (' + u.lost + ' 차례 없음)')); li.appendChild(hb); }
       else if (u.kind === 'allvac') li.appendChild(el('span', 'wrap offday', '모두 휴가 · 당번 없음'));
       else if (u.kind === 'solo') li.appendChild(el('span', 'wrap offday', '1명만 · 당번 없음'));
-      else if (u.two) { var tb = el('span', 'wrap'); tb.appendChild(el('b', null, u.duty)); tb.appendChild(el('span', 'subst', ' · ' + pickName(u))); li.appendChild(tb); }
-      else if (u.scheduled) { var b = el('span', 'wrap'); b.appendChild(el('span', 'subst', u.scheduled + ' 휴가 → ')); b.appendChild(el('b', null, u.duty)); if (u.postponed) b.appendChild(el('span', 'subst', ' (' + ppText(u.scheduled, u.postponedTo, true) + ')')); li.appendChild(b); }
-      else if (u.makeup) { var mb = el('span', 'wrap'); mb.appendChild(el('b', null, u.duty)); mb.appendChild(el('span', 'subst', ' (순연분)')); li.appendChild(mb); }
-      else li.appendChild(el('b', 'wrap', u.duty));
-      if (u.calc) li.lastChild.appendChild(el('span', 'calc', ' (계산)'));
+      else {   // (v1.6.2) 이름은 늘 오른쪽 끝, 그 왼쪽에 작은 글씨로 모두 / 2인(짝) — (계산)·휴가 대신·순연분도 이름 왼쪽
+        var w = el('span', 'wrap who');
+        if (u.calc) w.appendChild(el('span', 'calc', '(계산) '));
+        w.appendChild(el('span', 'subst', (u.two ? pickName(u) : u.scheduled ? u.scheduled + ' 휴가' + (u.postponed ? ' (' + ppText(u.scheduled, u.postponedTo, true) + ')' : '') + ' →' : u.makeup ? '순연분' : '모두') + ' '));
+        w.appendChild(el('b', null, u.duty));
+        li.appendChild(w);
+      }
       return li;
     }
     var pa = $('past'); pa.innerHTML = '';
