@@ -98,7 +98,7 @@
   <button data-tab="order">주문</button>
   <button data-tab="list">목록</button>
   <button data-tab="eat">먹는 사람</button>
-  <button data-tab="off">휴일·휴가</button>
+  <button data-tab="off">쉬는 날</button>
   <button data-tab="setup">설정</button>
 </nav>
 <main>
@@ -163,12 +163,12 @@
       <div class="msg" id="pMsg"></div>
     </div>
     <div class="card"><h2>모두가 아닌 날</h2><ul class="plain" id="pickList"></ul></div>
-    <p class="muted">지난 날짜는 바꿀 수 없습니다(지난 당번이 바뀌지 않게). 휴일·휴가로 모두 쉬는 날은 "휴일·휴가" 탭에서 넣습니다.</p>
+    <p class="muted">지난 날짜는 바꿀 수 없습니다(지난 당번이 바뀌지 않게). 휴일·휴가·업무로 모두 쉬는 날은 "쉬는 날" 탭에서 넣습니다.</p>
   </section>
 
   <section id="off">
     <div class="card">
-      <h2>휴일·휴가 넣기 (모두 쉼)</h2>
+      <h2>쉬는 날 넣기 (모두 쉼)</h2>
       <p class="muted" style="margin-top:0" id="hDesc">이날은 모두 쉽니다: 당번 없음, 주문 안 받음. 당번 순서는 그대로 멈췄다가 다음 출근일에 이어집니다(순연).</p>
       <div class="dates">
         <div><label for="hStart">시작</label><input type="date" id="hStart"></div>
@@ -181,7 +181,7 @@
       <button class="btn" id="addHoliday">모두 쉼 넣기</button>
       <div class="msg" id="hMsg"></div>
     </div>
-    <div class="card"><h2>쉬는 날</h2><p class="muted" style="margin-top:0">흐린 줄은 이미 지난 휴일·휴가(최근 2개, 보기만).</p><ul class="plain" id="holidayList"></ul>
+    <div class="card"><h2>쉬는 날</h2><p class="muted" style="margin-top:0">흐린 줄은 이미 지난 쉬는 날(최근 2개, 보기만).</p><ul class="plain" id="holidayList"></ul>
       <button class="btn ghost" id="moreHolidays" type="button" style="display:none"></button></div>
     <p class="muted">지난 날짜는 넣거나 뺄 수 없습니다(지난 당번이 바뀌지 않게). 이미 시작된 휴일을 빼면 오늘부터만 빠집니다. 두 사람만 먹는 날은 "먹는 사람" 탭에서 고릅니다.</p>
   </section>
@@ -204,7 +204,7 @@
       <button class="btn" id="saveShorts">짝 이름 저장</button>
       <div class="msg" id="shortMsg"></div>
     </div>
-    <p class="muted">모두 쉬는 날은 "휴일·휴가" 탭, 두 사람만 먹는 날은 "먹는 사람" 탭에서 정합니다. 자주 쓰는 메뉴는 구글 시트 "CoffeeMix"의 메뉴 탭에서 고칩니다.</p>
+    <p class="muted">모두 쉬는 날은 "쉬는 날" 탭, 두 사람만 먹는 날은 "먹는 사람" 탭에서 정합니다. 자주 쓰는 메뉴는 구글 시트 "CoffeeMix"의 메뉴 탭에서 고칩니다.</p>
   </section>
   <footer id="ver"></footer>
 </main>
@@ -400,7 +400,7 @@
       if (missing.length) tl.appendChild(el('div', 'muted', '아직 안 넣은 사람: ' + missing.join(', '))).style.marginTop = '8px';
       if (S.two) tl.appendChild(el('div', 'muted', '오늘 먹는 사람: ' + pickName(S) + ' ' + S.present.join('·'))).style.marginTop = '4px';
     }
-    // 휴일·휴가
+    // 쉬는 날(v1.6.4 탭 이름)
     renderOff();
     // 설정
     if (!$('memberRows').getAttribute('data-dirty')) renderMembers(S.members);
