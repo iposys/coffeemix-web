@@ -70,6 +70,8 @@
   .offday { color:var(--accent); font-weight:700; }
   .subst { color:var(--sub); font-size:14px; }
   #upcoming li > span:first-child, #past li > span:first-child { white-space:nowrap; flex:none; }
+  #shortRows .sname { flex:1; min-width:0; overflow-wrap:anywhere; } #shortRows input.short { flex:none; width:64px; text-align:center; }
+  .offday.kv, b.kv { color:var(--ok); } .offday.kw, b.kw { color:var(--ice); }   /* (v1.6.3) 휴가 초록 · 업무 파랑 · 휴일은 그대로 주황 */
   .who { text-align:right; } .who b { white-space:nowrap; } .who .subst, .who .calc { font-size:13px; }
   .past h2, .past li, .past li b { color:var(--sub); } .past li b { font-weight:600; } .past .calc { font-size:13px; font-weight:400; }
   .opt { display:flex; gap:8px; } .opt .chip { flex:1; text-align:center; }
@@ -172,6 +174,8 @@
         <div><label for="hStart">시작</label><input type="date" id="hStart"></div>
         <div><label for="hEnd">끝 (하루면 비움)</label><input type="date" id="hEnd"></div>
       </div>
+      <label>구분</label>
+      <div class="opt" id="hKind"><button type="button" class="chip on" data-kind="휴일">휴일</button><button type="button" class="chip" data-kind="휴가">휴가</button><button type="button" class="chip" data-kind="업무">업무</button></div>
       <label for="hName">이름</label>
       <input type="text" id="hName" maxlength="20" placeholder="예: 회사 휴무, 여름휴가">
       <button class="btn" id="addHoliday">모두 쉼 넣기</button>
@@ -190,6 +194,15 @@
       <button class="btn ghost" id="addMember">+ 사람 추가</button>
       <button class="btn" id="saveMembers">순서 저장</button>
       <div class="msg" id="setupMsg"></div>
+    </div>
+    <div class="card">
+      <h2>짝 이름</h2>
+      <p class="muted" style="margin-top:0">짝 단추·당번 줄에 쓰는 짧은 이름(1~2글자)입니다. 바꿔도 당번 순서·횟수는 그대로입니다.</p>
+      <div id="shortRows"></div>
+      <div class="muted" id="shortPairs"></div>
+      <div class="muted" id="pairNext" style="margin-bottom:8px"></div>
+      <button class="btn" id="saveShorts">짝 이름 저장</button>
+      <div class="msg" id="shortMsg"></div>
     </div>
     <p class="muted">모두 쉬는 날은 "휴일·휴가" 탭, 두 사람만 먹는 날은 "먹는 사람" 탭에서 정합니다. 자주 쓰는 메뉴는 구글 시트 "CoffeeMix"의 메뉴 탭에서 고칩니다.</p>
   </section>
@@ -325,7 +338,7 @@
     c.appendChild(el('div', 'muted', md(S.today) + ' (' + S.weekday + ')'));
     if (S.off) {
       c.appendChild(el('div', 'off', '오늘은 쉬는 날'));
-      c.appendChild(el('div', 'muted', (S.kind === 'holiday' ? '휴일 · ' : '') + S.off + ' · 당번 없음 · 주문을 받지 않습니다'));
+      c.appendChild(el('div', 'muted', (S.kind === 'holiday' ? (S.offKind || '휴일') + ' · ' : '') + S.off + ' · 당번 없음 · 주문을 받지 않습니다'));
       if (S.lost) c.appendChild(el('div', 'subst', '휴일 건너뛰기: ' + S.lost + ' 차례는 없어짐'));
       var nx = c.appendChild(el('div', 'muted', '다음 당번: ' + md(S.next.date) + ' (' + S.next.weekday + ') '));   // (v1.6.2) 모두 / 2인(짝) 다음에 이름(목록 줄과 같은 모양)
       if (S.next.duty) { nx.appendChild(el('span', 'subst', pickName(S.next) + ' ')); nx.appendChild(el('span', null, S.next.duty)); }
@@ -339,7 +352,7 @@
     }
     function dayLine(u) {   // 지난·다음 당번 한 줄(같은 형식)
       var li = el('li'); li.appendChild(el('span', null, md(u.date) + ' (' + u.weekday + ')'));
-      if (u.kind === 'holiday') { var hb = el('span', 'wrap'); hb.appendChild(el('span', 'offday', '휴일 · ' + u.off)); if (u.lost) hb.appendChild(el('span', 'subst', ' (' + u.lost + ' 차례 없음)')); li.appendChild(hb); }
+      if (u.kind === 'holiday') { var hb = el('span', 'wrap'); hb.appendChild(el('span', 'offday ' + kindCls(u.offKind), (u.offKind || '휴일') + ' · ' + u.off)); if (u.lost) hb.appendChild(el('span', 'subst', ' (' + u.lost + ' 차례 없음)')); li.appendChild(hb); }
       else if (u.kind === 'allvac') li.appendChild(el('span', 'wrap offday', '모두 휴가 · 당번 없음'));
       else if (u.kind === 'solo') li.appendChild(el('span', 'wrap offday', '1명만 · 당번 없음'));
       else {   // (v1.6.2) 이름은 늘 오른쪽 끝, 그 왼쪽에 작은 글씨로 모두 / 2인(짝) — (계산)·휴가 대신·순연분도 이름 왼쪽
@@ -391,6 +404,23 @@
     renderOff();
     // 설정
     if (!$('memberRows').getAttribute('data-dirty')) renderMembers(S.members);
+    if (!$('shortRows').getAttribute('data-dirty')) renderShorts();
+  }
+
+  /* (v1.6.3) 짝 이름: 멤버마다 짧은 이름(시트 멤버 탭 C열). 이름은 시트에서 불러온 것 */
+  function renderShorts() {
+    var box = $('shortRows'); box.innerHTML = '';
+    S.members.forEach(function (m, i) {
+      var r = el('div', 'row');
+      r.appendChild(el('span', 'sname', m));
+      var inp = el('input'); inp.type = 'text'; inp.maxLength = 2; inp.className = 'short'; inp.value = (S.shorts && S.shorts[i]) || m.charAt(0);
+      inp.setAttribute('aria-label', m + ' 짧은 이름');
+      inp.addEventListener('input', function () { box.setAttribute('data-dirty', '1'); });
+      r.appendChild(inp); box.appendChild(r);
+    });
+    var pairs = (S.pickOptions || []).filter(function (o) { return o.key !== 'all'; }).map(function (o) { return o.label; });
+    $('shortPairs').textContent = pairs.length ? '지금 짝: ' + pairs.join(' · ') : '';
+    $('pairNext').textContent = (S.pairNext || []).length ? '짝 다음 차례: ' + S.pairNext.map(function (p) { return p.label + ' ' + p.next; }).join(' · ') : '';
   }
 
   /* (v1.6.0) 먹는 사람: 모두 / 2인(장지) … 단추. 이름은 시트에서 불러온 것(이 파일에는 이름이 없음) */
@@ -473,7 +503,7 @@
     // (v1.6.1) 지난 휴일·휴가 2개: 흐린 글씨, 빼기 단추 없음(지난 기록 고정). 서버는 최근 것 먼저 → 날짜 순(오래된 것 위)으로
     (S.pastHolidays || []).slice().reverse().forEach(function (h) {
       var li = el('li', 'gone'), left = el('span', 'wrap');
-      left.appendChild(el('b', null, h.name)); left.appendChild(el('div', 'muted', span(h.start, h.end)));
+      left.appendChild(el('b', null, (h.kind || '휴일') + ' · ' + h.name)); left.appendChild(el('div', 'muted', span(h.start, h.end)));
       li.appendChild(left); li.appendChild(el('span', 'tag', '지남'));
       hl.appendChild(li);
     });
@@ -483,11 +513,11 @@
     $('moreHolidays').textContent = showAllHolidays ? '접기' : '더 보기 (' + (S.holidays.length - 8) + '개)';
     hs.forEach(function (h) {
       var li = el('li'), left = el('span', 'wrap');
-      left.appendChild(el('b', null, h.name)); left.appendChild(el('div', 'muted', span(h.start, h.end)));
+      left.appendChild(el('b', kindCls(h.kind), (h.kind || '휴일') + ' · ' + h.name)); left.appendChild(el('div', 'muted', span(h.start, h.end)));
       li.appendChild(left);
       li.appendChild(delBtn(function () {
         call('removeHoliday', { start: h.start, end: h.end, name: h.name }, function (st) {
-          $('hMsg').className = 'msg ok'; $('hMsg').textContent = '휴일을 뺐습니다: ' + h.name;
+          $('hMsg').className = 'msg ok'; $('hMsg').textContent = '뺐습니다: ' + (h.kind || '휴일') + ' · ' + h.name;
         }, $('hMsg'));
       }));
       hl.appendChild(li);
@@ -496,13 +526,18 @@
   var showAllHolidays = false;
   $('moreHolidays').addEventListener('click', function () { showAllHolidays = !showAllHolidays; renderOff(); });
   $('hStart').addEventListener('change', function () { $('hEnd').min = this.value || S.today; });
+  function kindCls(k) { return k === '휴가' ? 'kv' : k === '업무' ? 'kw' : ''; }   // (v1.6.3) 구분 색
+  var hKind = '휴일';
+  document.querySelectorAll('#hKind .chip').forEach(function (b) {
+    b.addEventListener('click', function () { hKind = b.getAttribute('data-kind'); document.querySelectorAll('#hKind .chip').forEach(function (x) { x.classList.toggle('on', x === b); }); });
+  });
   function bad(msgEl, text) { msgEl.className = 'msg err'; msgEl.textContent = text; }
   $('addHoliday').addEventListener('click', function () {
-    var h = { start: $('hStart').value, end: $('hEnd').value, name: $('hName').value.trim() };
+    var h = { start: $('hStart').value, end: $('hEnd').value, name: $('hName').value.trim(), kind: hKind };
     if (!h.start) return bad($('hMsg'), '시작 날짜를 골라 주세요.');
     call('addHoliday', h, function (st) {
       $('hStart').value = ''; $('hEnd').value = ''; $('hName').value = '';
-      $('hMsg').className = 'msg ok'; $('hMsg').textContent = '휴일을 넣었습니다: ' + span(h.start, h.end || h.start) + ' ' + (h.name || '휴무');
+      $('hMsg').className = 'msg ok'; $('hMsg').textContent = '넣었습니다: ' + h.kind + ' · ' + (h.name || '휴무') + ' ' + span(h.start, h.end || h.start);
     }, $('hMsg'));
   });
   function orderList(orders) {
@@ -578,6 +613,13 @@
     return out;
   }
   $('addMember').addEventListener('click', function () { var cur = currentMembers(true); cur.push(''); $('memberRows').setAttribute('data-dirty', '1'); renderMembers(cur); });
+  $('saveShorts').addEventListener('click', function () {
+    var v = []; document.querySelectorAll('#shortRows input').forEach(function (i) { v.push(i.value.trim()); });
+    call('saveShorts', v, function () {
+      $('shortRows').removeAttribute('data-dirty'); renderShorts();
+      $('shortMsg').className = 'msg ok'; $('shortMsg').textContent = '저장했습니다. ' + $('shortPairs').textContent;
+    }, $('shortMsg'));
+  });
   $('saveMembers').addEventListener('click', function () {
     call('saveMembers', currentMembers(false), function (st) {
       $('memberRows').removeAttribute('data-dirty'); renderMembers(st.members);
