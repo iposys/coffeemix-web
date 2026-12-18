@@ -485,7 +485,8 @@
       b.appendChild(el('div', 'muted', parts.join(' · ')));
       li.appendChild(b); ul.appendChild(li);
     });
-    $('countsFrom').textContent = C.from ? md(C.from) + '부터 오늘까지 센 횟수입니다. "모두"는 다 같이 먹은 날, "○○과"는 그 사람과 둘이 먹은 날(짝마다 따로)입니다.' : '';
+    // (v1.6.5) 모두는 처음 쓰기 시작한 날부터, 짝은 2인 기능을 쓰기 시작한 날부터
+    $('countsFrom').textContent = C.from ? '"모두"는 ' + md(C.from) + '부터' + (C.pairFrom ? ', "○○과"(둘이 먹은 날, 짝마다 따로)는 ' + md(C.pairFrom) + '부터' : '') + ' 오늘까지 센 횟수입니다.' : '';
   }
   function wd(d) { return md(d) + ' (' + '일월화수목금토'.charAt(new Date(d + 'T00:00:00Z').getUTCDay()) + ')'; }
   function span(a, b) { return a === b ? wd(a) : wd(a) + ' ~ ' + wd(b); }
