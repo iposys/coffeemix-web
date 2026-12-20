@@ -69,12 +69,12 @@
   .dates { display:flex; gap:8px; } .dates > div { flex:1; min-width:0; }
   .offday { color:var(--accent); font-weight:700; }
   .subst { color:var(--sub); font-size:14px; }
-  #upcoming li > span:first-child, #past li > span:first-child, #pastTwo li > span:first-child, #upcomingTwo li > span:first-child { white-space:nowrap; flex:none; }
+  #upcoming li > span:first-child, #past li > span:first-child, #pastTwo li > span:first-child { white-space:nowrap; flex:none; }
   .subtabs { display:flex; gap:8px; margin:0 0 12px; } .subtabs button { flex:1; min-width:0; border:1px solid var(--line); background:#fff; border-radius:999px; padding:6px 8px; font:inherit; font-size:14px; color:var(--sub); cursor:pointer; }
   .subtabs button.on { background:var(--brand); border-color:var(--brand); color:#fff; font-weight:700; }   /* (v1.7.0) 오늘 화면 작은 탭 전체 / 2인 */
   .pane { display:none; } .pane.on { display:block; }
   .note b { color:var(--brand2); } .note .muted { margin-top:4px; }
-  #pairNextList li b, #pairCounts li > b { flex:none; }
+  #pairCounts li > b { flex:none; }
   #shortRows .sname { flex:1; min-width:0; overflow-wrap:anywhere; } #shortRows input.short { flex:none; width:64px; text-align:center; }
   .offday.kv, b.kv { color:var(--ok); } .offday.kw, b.kw { color:var(--ice); }   /* (v1.6.3) 휴가 초록 · 업무 파랑 · 휴일은 그대로 주황 */
   .who { text-align:right; } .who b { white-space:nowrap; } .who .subst, .who .calc { font-size:13px; }
@@ -131,8 +131,6 @@
     <div class="pane" id="paneTwo">
       <div class="card past"><h2>지난 2인 날</h2><ul class="plain" id="pastTwo"></ul></div>
       <div id="slotTwo"></div>
-      <div class="card"><h2>짝 다음 차례</h2><ul class="plain" id="pairNextList"></ul><div class="muted" id="nextOff" style="margin-top:6px"></div></div>
-      <div class="card"><h2>다음 2인 날 (골라 둔 날)</h2><ul class="plain" id="upcomingTwo"></ul></div>
       <div class="card"><h2>당번 횟수 (2인, 짝별)</h2><ul class="plain" id="pairCounts"></ul><div class="muted" id="pairCountsFrom" style="margin-top:6px"></div></div>
     </div>
   </section>
@@ -414,7 +412,7 @@
       return li;
     }
     // (v1.7.0) 전체 탭 = 모두 날만(쉬는 날 줄 포함), 2인 탭 = 2인 날만. 모두·2인 섞인 날짜순 목록은 없앰(캡틴 추가 지시)
-    var T = S.tabs || { all: { past: S.past || [], next: S.upcoming || [] }, two: { past: [], next: [], pairs: [] } };
+    var T = S.tabs || { all: { past: S.past || [], next: S.upcoming || [] }, two: { past: [], pairs: [] } };
     function fill(id, list, empty) {
       var ul = $(id); ul.innerHTML = '';
       list.forEach(function (u) { ul.appendChild(dayLine(u)); });
@@ -423,16 +421,7 @@
     fill('past', T.all.past, '아직 지난 당번이 없습니다');
     fill('upcoming', T.all.next, '다음 모두 날이 없습니다');
     fill('pastTwo', T.two.past, '아직 2인 날이 없습니다');
-    fill('upcomingTwo', T.two.next, '골라 둔 2인 날이 없습니다 (먹는 사람 탭이나 위 단추에서 고르기)');
-    var pn = $('pairNextList'); pn.innerHTML = '';
-    (T.two.pairs || []).forEach(function (p) {
-      var li = el('li'); li.appendChild(el('b', null, p.label));
-      var w = el('span', 'wrap who'); w.appendChild(el('span', 'subst', '다음에 고르면 ')); w.appendChild(el('b', null, p.next)); li.appendChild(w);
-      pn.appendChild(li);
-    });
-    if (!pn.firstChild) pn.appendChild(el('li', 'muted', '멤버가 3명 이상일 때 짝이 있습니다.'));
-    var no = T.two.nextOff;
-    $('nextOff').textContent = no ? '다음 쉬는 날(모두 쉼): ' + md(no.date) + ' (' + no.weekday + ') ' + (no.offKind || '휴일') + ' · ' + no.off : '';
+    // (v1.7.1) 2인 탭은 지난 기록만: 2인은 앞으로 일정이 없으니 다음 2인 날·짝 다음 차례·다음 쉬는 날은 뺌(캡틴 지시)
     renderCounts();
     renderPicks();
     pickSub();
