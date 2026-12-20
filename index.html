@@ -77,6 +77,9 @@
   #pairCounts li > b { flex:none; }
   #shortRows .sname { flex:1; min-width:0; overflow-wrap:anywhere; } #shortRows input.short { flex:none; width:64px; text-align:center; }
   .offday.kv, b.kv { color:var(--ok); } .offday.kw, b.kw { color:var(--ice); }   /* (v1.6.3) 휴가 초록 · 업무 파랑 · 휴일은 그대로 주황 */
+  #todayPairs li > span:first-child { white-space:nowrap; flex:none; }
+  #todayPairs li.on { background:#F3E6DA; border-radius:8px; padding-left:8px; padding-right:8px; font-weight:700; }   /* (v1.7.2) 오늘 고른 짝 */
+  #todayPairs .tag { display:inline-block; margin-left:6px; padding:0 6px; border-radius:10px; background:var(--brand); color:#fff; font-size:12px; font-weight:700; }
   .who { text-align:right; } .who b { white-space:nowrap; } .who .subst, .who .calc { font-size:13px; }
   .past h2, .past li, .past li b { color:var(--sub); } .past li b { font-weight:600; } .past .calc { font-size:13px; font-weight:400; }
   .opt { display:flex; gap:8px; } .opt .chip { flex:1; text-align:center; }
@@ -131,6 +134,7 @@
     <div class="pane" id="paneTwo">
       <div class="card past"><h2>지난 2인 날</h2><ul class="plain" id="pastTwo"></ul></div>
       <div id="slotTwo"></div>
+      <div class="card" id="todayPairsCard"><h2>오늘 당번 (짝마다)</h2><ul class="plain" id="todayPairs"></ul><div class="muted" id="todayPairsNote" style="margin-top:6px"></div></div>
       <div class="card"><h2>당번 횟수 (2인, 짝별)</h2><ul class="plain" id="pairCounts"></ul><div class="muted" id="pairCountsFrom" style="margin-top:6px"></div></div>
     </div>
   </section>
@@ -421,6 +425,17 @@
     fill('past', T.all.past, '아직 지난 당번이 없습니다');
     fill('upcoming', T.all.next, '다음 모두 날이 없습니다');
     fill('pastTwo', T.two.past, '아직 2인 날이 없습니다');
+    // (v1.7.2) 2인 탭 오늘 당번: 짝마다 "오늘 이 짝이 먹으면 당번" 한 줄씩(늘 짝 수만큼), 오늘 고른 짝은 표시
+    var tp = $('todayPairs'); tp.innerHTML = '';
+    (T.two.today || []).forEach(function (p) {
+      var li = el('li', p.on ? 'on' : null), l = el('span', null, p.names.join('·'));
+      if (p.on) l.appendChild(el('span', 'tag', '오늘'));
+      li.appendChild(l);
+      var w = el('span', 'wrap who'); w.appendChild(el('span', 'subst', pickName(p) + ' ')); w.appendChild(el('b', null, p.duty)); li.appendChild(w);
+      tp.appendChild(li);
+    });
+    if (!tp.firstChild) tp.appendChild(el('li', 'muted', '멤버가 3명 이상일 때 짝이 있습니다.'));
+    $('todayPairsNote').textContent = !tp.querySelector('b') ? '' : S.off ? '오늘은 쉬는 날이라 2인 날도 없습니다(참고: 짝을 고른다면 이 사람).' : todayTwo ? '표시된 줄이 오늘 고른 짝입니다. 다른 짝으로 바꾸면 그 줄의 사람이 당번.' : '오늘은 모두 먹는 날. 짝을 고르면 그 줄의 사람이 당번입니다.';
     // (v1.7.1) 2인 탭은 지난 기록만: 2인은 앞으로 일정이 없으니 다음 2인 날·짝 다음 차례·다음 쉬는 날은 뺌(캡틴 지시)
     renderCounts();
     renderPicks();
