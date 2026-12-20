@@ -69,7 +69,12 @@
   .dates { display:flex; gap:8px; } .dates > div { flex:1; min-width:0; }
   .offday { color:var(--accent); font-weight:700; }
   .subst { color:var(--sub); font-size:14px; }
-  #upcoming li > span:first-child, #past li > span:first-child { white-space:nowrap; flex:none; }
+  #upcoming li > span:first-child, #past li > span:first-child, #pastTwo li > span:first-child, #upcomingTwo li > span:first-child { white-space:nowrap; flex:none; }
+  .subtabs { display:flex; gap:8px; margin:0 0 12px; } .subtabs button { flex:1; min-width:0; border:1px solid var(--line); background:#fff; border-radius:999px; padding:6px 8px; font:inherit; font-size:14px; color:var(--sub); cursor:pointer; }
+  .subtabs button.on { background:var(--brand); border-color:var(--brand); color:#fff; font-weight:700; }   /* (v1.7.0) 오늘 화면 작은 탭 전체 / 2인 */
+  .pane { display:none; } .pane.on { display:block; }
+  .note b { color:var(--brand2); } .note .muted { margin-top:4px; }
+  #pairNextList li b, #pairCounts li > b { flex:none; }
   #shortRows .sname { flex:1; min-width:0; overflow-wrap:anywhere; } #shortRows input.short { flex:none; width:64px; text-align:center; }
   .offday.kv, b.kv { color:var(--ok); } .offday.kw, b.kw { color:var(--ice); }   /* (v1.6.3) 휴가 초록 · 업무 파랑 · 휴일은 그대로 주황 */
   .who { text-align:right; } .who b { white-space:nowrap; } .who .subst, .who .calc { font-size:13px; }
@@ -116,11 +121,20 @@
   </section>
 
   <section id="today">
-    <div class="card past"><h2>지난 당번</h2><ul class="plain" id="past"></ul></div>
-    <div class="card" id="todayCard"></div>
-    <div class="card" id="pickCard"><h2>오늘 먹는 사람</h2><div class="pickgrid" id="todayPick"></div><div class="msg" id="pickMsg"></div></div>
-    <div class="card"><h2>다음 당번</h2><ul class="plain" id="upcoming"></ul></div>
-    <div class="card"><h2>당번 횟수</h2><ul class="plain" id="counts"></ul><div class="muted" id="countsFrom" style="margin-top:6px"></div></div>
+    <div class="subtabs" id="todayTabs"><button type="button" data-sub="all">전체</button><button type="button" data-sub="two">2인</button></div>
+    <div class="pane" id="paneAll">
+      <div class="card past"><h2>지난 당번 (모두)</h2><ul class="plain" id="past"></ul></div>
+      <div id="slotAll"><div class="card" id="todayCard"></div><div class="card" id="pickCard"><h2>오늘 먹는 사람</h2><div class="pickgrid" id="todayPick"></div><div class="msg" id="pickMsg"></div></div></div>
+      <div class="card"><h2>다음 당번 (모두 순서)</h2><ul class="plain" id="upcoming"></ul></div>
+      <div class="card"><h2>당번 횟수 (모두)</h2><ul class="plain" id="counts"></ul><div class="muted" id="countsFrom" style="margin-top:6px"></div></div>
+    </div>
+    <div class="pane" id="paneTwo">
+      <div class="card past"><h2>지난 2인 날</h2><ul class="plain" id="pastTwo"></ul></div>
+      <div id="slotTwo"></div>
+      <div class="card"><h2>짝 다음 차례</h2><ul class="plain" id="pairNextList"></ul><div class="muted" id="nextOff" style="margin-top:6px"></div></div>
+      <div class="card"><h2>다음 2인 날 (골라 둔 날)</h2><ul class="plain" id="upcomingTwo"></ul></div>
+      <div class="card"><h2>당번 횟수 (2인, 짝별)</h2><ul class="plain" id="pairCounts"></ul><div class="muted" id="pairCountsFrom" style="margin-top:6px"></div></div>
+    </div>
   </section>
 
   <section id="order">
@@ -315,6 +329,26 @@
     window.scrollTo(0, 0);
   }
 
+  /* (v1.7.0) 오늘 화면 작은 탭: 전체 / 2인. 처음 열 때는 오늘 먹는 사람이 2인이면 2인 탭, 아니면 전체 탭.
+     고른 탭은 휴대폰에 기억(같은 날·같은 먹는 사람이면 그대로, 날이나 오늘 먹는 사람이 바뀌면 다시 위 규칙) */
+  var SUB_KEY = 'coffeemix.todayTab', SUB = '';
+  function subDefault() { return S && !S.off && S.two ? 'two' : 'all'; }
+  function subStamp() { return S ? S.today + '|' + (S.pick || '') : ''; }
+  function setSub(name, remember) {
+    SUB = name === 'two' ? 'two' : 'all';
+    document.querySelectorAll('#todayTabs button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-sub') === SUB); });
+    $('paneAll').classList.toggle('on', SUB === 'all'); $('paneTwo').classList.toggle('on', SUB === 'two');
+    if (remember) try { localStorage.setItem(SUB_KEY, JSON.stringify({ tab: SUB, at: subStamp() })); } catch (e) {}
+  }
+  function pickSub() {
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem(SUB_KEY) || 'null'); } catch (e) { saved = null; }
+    setSub(saved && saved.at === subStamp() ? saved.tab : subDefault(), false);
+  }
+  document.querySelectorAll('#todayTabs button').forEach(function (b) {
+    b.addEventListener('click', function () { setSub(b.getAttribute('data-sub'), true); });
+  });
+
   function showTab(name, noRefresh) {
     document.querySelectorAll('nav button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === name); });
     document.querySelectorAll('section').forEach(function (s) { s.classList.toggle('on', s.id === name); });
@@ -333,7 +367,22 @@
     S = state;
     $('loading').style.display = 'none';
     $('ver').textContent = '커피믹스 v' + S.version;
-    // 오늘
+    // 오늘 — (v1.7.0) 오늘 카드는 오늘 경우의 탭에(모두·쉬는 날 → 전체, 2인 → 2인), 다른 탭에는 짧은 안내만
+    var todayTwo = !S.off && !!S.two;
+    var home = todayTwo ? 'two' : 'all';
+    $(home === 'two' ? 'slotTwo' : 'slotAll').appendChild($('todayCard'));
+    $(home === 'two' ? 'slotTwo' : 'slotAll').appendChild($('pickCard'));
+    var oldNote = $('todayNote'); if (oldNote) oldNote.parentNode.removeChild(oldNote);
+    var note = el('div', 'card note'); note.id = 'todayNote';
+    note.appendChild(el('div', 'muted', md(S.today) + ' (' + S.weekday + ')'));
+    var nl = note.appendChild(el('div'));
+    if (S.off) nl.textContent = '오늘은 쉬는 날 (모두 쉼) · 2인 날도 없습니다';
+    else if (todayTwo) { nl.appendChild(document.createTextNode('오늘은 ')); nl.appendChild(el('b', null, pickName(S))); nl.appendChild(document.createTextNode(' 날 · 모두 순서는 멈춤')); }
+    else { nl.appendChild(document.createTextNode('오늘은 ')); nl.appendChild(el('b', null, '모두')); nl.appendChild(document.createTextNode(' 먹는 날 · 2인 날이 아닙니다')); }
+    var go = el('button', 'chip', (todayTwo ? '2인' : '전체') + ' 탭에서 오늘 보기'); go.type = 'button'; go.style.marginTop = '8px';
+    go.addEventListener('click', function () { setSub(home, true); });
+    note.appendChild(go);
+    $(home === 'two' ? 'slotAll' : 'slotTwo').appendChild(note);
     var c = $('todayCard'); c.innerHTML = '';
     c.appendChild(el('div', 'muted', md(S.today) + ' (' + S.weekday + ')'));
     if (S.off) {
@@ -364,13 +413,29 @@
       }
       return li;
     }
-    var pa = $('past'); pa.innerHTML = '';
-    (S.past || []).forEach(function (u) { pa.appendChild(dayLine(u)); });
-    if (!pa.firstChild) pa.appendChild(el('li', 'muted', '아직 지난 당번이 없습니다'));
-    var up = $('upcoming'); up.innerHTML = '';
-    S.upcoming.forEach(function (u) { up.appendChild(dayLine(u)); });
+    // (v1.7.0) 전체 탭 = 모두 날만(쉬는 날 줄 포함), 2인 탭 = 2인 날만. 모두·2인 섞인 날짜순 목록은 없앰(캡틴 추가 지시)
+    var T = S.tabs || { all: { past: S.past || [], next: S.upcoming || [] }, two: { past: [], next: [], pairs: [] } };
+    function fill(id, list, empty) {
+      var ul = $(id); ul.innerHTML = '';
+      list.forEach(function (u) { ul.appendChild(dayLine(u)); });
+      if (!ul.firstChild) ul.appendChild(el('li', 'muted', empty));
+    }
+    fill('past', T.all.past, '아직 지난 당번이 없습니다');
+    fill('upcoming', T.all.next, '다음 모두 날이 없습니다');
+    fill('pastTwo', T.two.past, '아직 2인 날이 없습니다');
+    fill('upcomingTwo', T.two.next, '골라 둔 2인 날이 없습니다 (먹는 사람 탭이나 위 단추에서 고르기)');
+    var pn = $('pairNextList'); pn.innerHTML = '';
+    (T.two.pairs || []).forEach(function (p) {
+      var li = el('li'); li.appendChild(el('b', null, p.label));
+      var w = el('span', 'wrap who'); w.appendChild(el('span', 'subst', '다음에 고르면 ')); w.appendChild(el('b', null, p.next)); li.appendChild(w);
+      pn.appendChild(li);
+    });
+    if (!pn.firstChild) pn.appendChild(el('li', 'muted', '멤버가 3명 이상일 때 짝이 있습니다.'));
+    var no = T.two.nextOff;
+    $('nextOff').textContent = no ? '다음 쉬는 날(모두 쉼): ' + md(no.date) + ' (' + no.weekday + ') ' + (no.offKind || '휴일') + ' · ' + no.off : '';
     renderCounts();
     renderPicks();
+    pickSub();
     // 주문
     $('orderClosed').style.display = S.off ? 'block' : 'none';
     $('orderClosed').textContent = S.off ? '오늘은 쉬는 날이라 주문을 받지 않습니다 (' + S.off + ')' : '';
@@ -477,16 +542,24 @@
     return c >= 0 && c < 11172 && c % 28 ? '과' : '와';
   }
   function renderCounts() {   // (v1.4.0) 사람마다 3명 날 n번 · 짝별 2명 날 n번
+    // (v1.7.0) 전체 탭은 모두 횟수만, 짝별 횟수는 2인 탭에
     var ul = $('counts'), C = S.counts || { people: [] }; ul.innerHTML = '';
     C.people.forEach(function (p) {
       var li = el('li'), b = el('span', 'wrap');
       b.appendChild(el('b', null, p.name));
-      var parts = ['모두 ' + p.n3 + '번'].concat(p.pairs.map(function (x) { return x['with'] + gwa(x['with']) + ' ' + x.n + '번'; }));
-      b.appendChild(el('div', 'muted', parts.join(' · ')));
+      b.appendChild(el('div', 'muted', '모두 ' + p.n3 + '번'));
       li.appendChild(b); ul.appendChild(li);
     });
     // (v1.6.5) 모두는 처음 쓰기 시작한 날부터, 짝은 2인 기능을 쓰기 시작한 날부터
-    $('countsFrom').textContent = C.from ? '"모두"는 ' + md(C.from) + '부터' + (C.pairFrom ? ', "○○과"(둘이 먹은 날, 짝마다 따로)는 ' + md(C.pairFrom) + '부터' : '') + ' 오늘까지 센 횟수입니다.' : '';
+    $('countsFrom').textContent = C.from ? '"모두" 날 횟수 · ' + md(C.from) + '부터 오늘까지 센 횟수입니다.' : '';
+    var pc = $('pairCounts'), pairs = (S.tabs && S.tabs.two.pairs) || []; pc.innerHTML = '';
+    pairs.forEach(function (p) {
+      var li = el('li'); li.appendChild(el('b', null, p.label));
+      li.appendChild(el('span', 'wrap who muted', p.names.map(function (m, i) { return m + ' ' + p.counts[i] + '번'; }).join(' · ')));
+      pc.appendChild(li);
+    });
+    if (!pc.firstChild) pc.appendChild(el('li', 'muted', '멤버가 3명 이상일 때 짝이 있습니다.'));
+    $('pairCountsFrom').textContent = C.pairFrom ? '2인 날 횟수(짝마다 따로) · ' + md(C.pairFrom) + '부터 오늘까지 센 횟수입니다.' : '';
   }
   function wd(d) { return md(d) + ' (' + '일월화수목금토'.charAt(new Date(d + 'T00:00:00Z').getUTCDay()) + ')'; }
   function span(a, b) { return a === b ? wd(a) : wd(a) + ' ~ ' + wd(b); }
