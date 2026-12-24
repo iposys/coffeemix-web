@@ -83,6 +83,8 @@
   .who { text-align:right; } .who b { white-space:nowrap; } .who .subst, .who .calc { font-size:13px; }
   .past h2, .past li, .past li b { color:var(--sub); } .past li b { font-weight:600; } .past .calc { font-size:13px; font-weight:400; }
   .opt { display:flex; gap:8px; } .opt .chip { flex:1; text-align:center; }
+  #tWho .chip { min-width:0; overflow-wrap:anywhere; border-radius:14px; } .tpair { margin-top:12px; min-height:22px; } .tpair b { color:var(--brand2); }   /* (v1.8.0) 쉬는 날 2인 탭 */
+  #off .note .chip { margin-top:8px; } #off .note { word-break:keep-all; }
   .opt-h { font-weight:700; margin:14px 0 6px; font-size:15px; } .opt-h:first-of-type { margin-top:4px; }
   ul.plain li .del { flex:none; border:1px solid var(--line); background:#fff; border-radius:10px; padding:6px 10px; font:inherit; font-size:14px; color:#B3261E; cursor:pointer; }
   ul.plain li.gone, ul.plain li.gone b, ul.plain li.gone .muted { color:#9A8F86; } ul.plain li.gone b { font-weight:500; }
@@ -173,17 +175,20 @@
   <section id="eat">
     <div class="card">
       <h2>날짜별 먹는 사람</h2>
-      <p class="muted" style="margin-top:0">기본은 모두입니다. 두 사람만 먹는 날은 그 짝을 고르면, 그날은 짝끼리 번갈아 당번을 합니다(짝마다 순서가 따로 돌고, 모두 순서는 멈춤). 오늘도 바꿀 수 있고 바꾸면 그날 당번이 바로 다시 정해집니다.</p>
+      <p class="muted" style="margin-top:0">기본은 모두입니다. 두 사람만 먹는 날은 그 짝을 고르면, 그날은 짝끼리 번갈아 당번을 합니다(짝마다 순서가 따로 돌고, 모두 순서는 멈춤). 오늘도 바꿀 수 있고 바꾸면 그날 당번이 바로 다시 정해집니다. 여러 날을 한 번에 넣으려면 "쉬는 날" 탭의 [2인]을 쓰세요.</p>
       <label for="pDate">날짜</label>
       <input type="date" id="pDate">
       <div class="pickgrid" id="datePick" style="margin-top:12px"></div>
       <div class="msg" id="pMsg"></div>
     </div>
     <div class="card"><h2>모두가 아닌 날</h2><ul class="plain" id="pickList"></ul></div>
-    <p class="muted">지난 날짜는 바꿀 수 없습니다(지난 당번이 바뀌지 않게). 휴일·휴가·업무로 모두 쉬는 날은 "쉬는 날" 탭에서 넣습니다.</p>
+    <p class="muted">지난 날짜는 바꿀 수 없습니다(지난 당번이 바뀌지 않게). 휴일·휴가·업무로 모두 쉬는 날은 "쉬는 날" 탭의 [전체]에서 넣습니다.</p>
   </section>
 
   <section id="off">
+    <div class="subtabs" id="offTabs"><button type="button" data-sub="all">전체</button><button type="button" data-sub="two">2인</button></div>
+    <div class="pane" id="offAll">
+    <div class="card note"><div><b>모두 쉬는 날</b> · 당번도 주문도 없습니다</div><div class="muted">한 사람만 쉬는 날은 [2인] 탭에 넣어 주세요.</div><button type="button" class="chip" data-offgo="two">2인 탭으로</button></div>
     <div class="card">
       <h2>쉬는 날 넣기 (모두 쉼)</h2>
       <p class="muted" style="margin-top:0" id="hDesc">이날은 모두 쉽니다: 당번 없음, 주문 안 받음. 당번 순서는 그대로 멈췄다가 다음 출근일에 이어집니다(순연).</p>
@@ -200,7 +205,30 @@
     </div>
     <div class="card"><h2>쉬는 날</h2><p class="muted" style="margin-top:0">흐린 줄은 이미 지난 쉬는 날(최근 2개, 보기만).</p><ul class="plain" id="holidayList"></ul>
       <button class="btn ghost" id="moreHolidays" type="button" style="display:none"></button></div>
-    <p class="muted">지난 날짜는 넣거나 뺄 수 없습니다(지난 당번이 바뀌지 않게). 이미 시작된 휴일을 빼면 오늘부터만 빠집니다. 두 사람만 먹는 날은 "먹는 사람" 탭에서 고릅니다.</p>
+    <p class="muted">지난 날짜는 넣거나 뺄 수 없습니다(지난 당번이 바뀌지 않게). 이미 시작된 휴일을 빼면 오늘부터만 빠집니다.</p>
+    </div>
+    <div class="pane" id="offTwo">
+      <div class="card note"><div><b>한 사람만 쉬고 두 사람이 먹는 날</b> · 당번도 주문도 있습니다</div><div class="muted">모두 쉬는 날은 [전체] 탭에 넣어 주세요.</div><button type="button" class="chip" data-offgo="all">전체 탭으로</button></div>
+      <div class="card">
+        <h2>한 사람 쉬는 날 넣기 (2인)</h2>
+        <div id="twoForm">
+          <p class="muted" style="margin-top:0">고른 기간의 평일마다 남은 두 사람이 번갈아 당번을 합니다. 모두 순서는 그동안 멈춥니다.</p>
+          <div class="dates">
+            <div><label for="tStart">시작</label><input type="date" id="tStart"></div>
+            <div><label for="tEnd">끝 (하루면 비움)</label><input type="date" id="tEnd"></div>
+          </div>
+          <label>쉬는 사람</label>
+          <div class="opt" id="tWho"></div>
+          <div class="tpair" id="tPair"></div>
+          <button class="btn" id="addTwo">2인 날 넣기</button>
+        </div>
+        <p class="muted" id="twoNo" style="display:none;margin:0"></p>
+        <div class="msg" id="tMsg"></div>
+      </div>
+      <div class="card"><h2>2인 날</h2><p class="muted" style="margin-top:0">흐린 줄은 이미 지난 날(최근 2개, 보기만). 빼면 그날은 모두 먹는 날이 됩니다.</p><ul class="plain" id="twoList"></ul>
+        <button class="btn ghost" id="moreTwo" type="button" style="display:none"></button></div>
+      <p class="muted">"먹는 사람" 탭에서 고른 날도 여기에 같이 나옵니다. 지난 날짜는 넣거나 뺄 수 없습니다(지난 당번이 바뀌지 않게).</p>
+    </div>
   </section>
 
   <section id="setup">
@@ -221,7 +249,7 @@
       <button class="btn" id="saveShorts">짝 이름 저장</button>
       <div class="msg" id="shortMsg"></div>
     </div>
-    <p class="muted">모두 쉬는 날은 "쉬는 날" 탭, 두 사람만 먹는 날은 "먹는 사람" 탭에서 정합니다. 자주 쓰는 메뉴는 구글 시트 "CoffeeMix"의 메뉴 탭에서 고칩니다.</p>
+    <p class="muted">모두 쉬는 날은 "쉬는 날" 탭의 [전체], 한 사람만 쉬어 두 사람이 먹는 날은 "쉬는 날" 탭의 [2인]이나 "먹는 사람" 탭에서 정합니다. 자주 쓰는 메뉴는 구글 시트 "CoffeeMix"의 메뉴 탭에서 고칩니다.</p>
   </section>
   <footer id="ver"></footer>
 </main>
@@ -352,6 +380,23 @@
     b.addEventListener('click', function () { setSub(b.getAttribute('data-sub'), true); });
   });
 
+  /* (v1.8.0) 쉬는 날 화면 작은 탭: 전체(모두 쉼) / 2인(한 사람만 쉼). 처음은 전체, 고른 탭은 그날 동안 휴대폰에 기억 */
+  var OFF_KEY = 'coffeemix.offTab';
+  function setOffSub(name, remember) {
+    var two = name === 'two';
+    document.querySelectorAll('#offTabs button').forEach(function (b) { b.classList.toggle('on', (b.getAttribute('data-sub') === 'two') === two); });
+    $('offAll').classList.toggle('on', !two); $('offTwo').classList.toggle('on', two);
+    if (remember) try { localStorage.setItem(OFF_KEY, JSON.stringify({ tab: two ? 'two' : 'all', at: S ? S.today : '' })); } catch (e) {}
+  }
+  function pickOffSub() {
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem(OFF_KEY) || 'null'); } catch (e) { saved = null; }
+    setOffSub(saved && saved.at === S.today ? saved.tab : 'all', false);
+  }
+  document.querySelectorAll('#offTabs button, [data-offgo]').forEach(function (b) {
+    b.addEventListener('click', function () { setOffSub(b.getAttribute('data-sub') || b.getAttribute('data-offgo'), true); });
+  });
+
   function showTab(name, noRefresh) {
     document.querySelectorAll('nav button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === name); });
     document.querySelectorAll('section').forEach(function (s) { s.classList.toggle('on', s.id === name); });
@@ -473,6 +518,8 @@
     }
     // 쉬는 날(v1.6.4 탭 이름)
     renderOff();
+    renderTwo();
+    pickOffSub();
     // 설정
     if (!$('memberRows').getAttribute('data-dirty')) renderMembers(S.members);
     if (!$('shortRows').getAttribute('data-dirty')) renderShorts();
@@ -609,6 +656,59 @@
       hl.appendChild(li);
     });
   }
+  /* (v1.8.0) 쉬는 날 2인 탭: 쉬는 사람 한 명 → 남은 두 사람이 먹는 날. 저장은 먹는 사람 탭과 같은 자리(시트 먹는사람) */
+  var tOff = '', showAllTwo = false;   // 쉬는 사람은 미리 골라 두지 않음
+  function tPairOpt() { return tOff ? (S.pickOptions || []).filter(function (o) { return o.key !== 'all' && o.names.indexOf(tOff) < 0; })[0] : null; }
+  function renderTwoForm() {
+    var three = S.members.length === 3;
+    $('twoForm').style.display = three ? 'block' : 'none'; $('twoNo').style.display = three ? 'none' : 'block';
+    $('twoNo').textContent = S.members.length > 3 ? '멤버가 3명일 때만 여기서 넣을 수 있습니다. 두 사람만 먹는 날은 "먹는 사람" 탭에서 짝을 골라 주세요.' : '멤버가 3명일 때만 쓸 수 있습니다.';
+    if (S.members.indexOf(tOff) < 0) tOff = '';
+    var box = $('tWho'); box.innerHTML = '';
+    S.members.forEach(function (m) {
+      var b = el('button', 'chip' + (m === tOff ? ' on' : ''), m); b.type = 'button';
+      b.addEventListener('click', function () { tOff = m; renderTwoForm(); });
+      box.appendChild(b);
+    });
+    var o = tPairOpt(), pr = $('tPair'); pr.innerHTML = ''; pr.className = 'tpair' + (o ? '' : ' muted');
+    if (!o) { pr.textContent = '쉬는 사람을 고르면 남는 두 사람이 여기 나옵니다.'; return; }
+    pr.appendChild(document.createTextNode('먹는 사람: ')); pr.appendChild(el('b', null, '2인(' + o.label + ')')); pr.appendChild(document.createTextNode(' ' + o.names.join('·')));
+  }
+  function renderTwo() {
+    $('tStart').min = S.today; $('tEnd').min = $('tStart').value || S.today;
+    renderTwoForm();
+    var ul = $('twoList'), list = S.picks || []; ul.innerHTML = '';
+    function line(p, gone) {
+      var li = el('li', gone ? 'gone' : null), left = el('span', 'wrap');
+      left.appendChild(el('b', null, wd(p.date) + ((p.rest || []).length ? ' · ' + p.rest.join('·') + ' 쉼' : '')));
+      left.appendChild(el('div', 'muted', p.names.length + '인(' + p.label + ') ' + p.names.join('·')));
+      li.appendChild(left); ul.appendChild(li); return li;
+    }
+    (S.pastPicks || []).forEach(function (p) { line(p, true).appendChild(el('span', 'tag', '지남')); });
+    if (!list.length) ul.appendChild(el('li', 'muted', '앞으로 넣은 2인 날이 없습니다.'));
+    (showAllTwo ? list : list.slice(0, 8)).forEach(function (p) {
+      line(p, false).appendChild(delBtn(function () {
+        call('savePick', { date: p.date, key: 'all' }, function () { $('tMsg').className = 'msg ok'; $('tMsg').textContent = '뺐습니다: ' + wd(p.date) + '은 모두 먹는 날입니다.'; }, $('tMsg'));
+      }));
+    });
+    $('moreTwo').style.display = list.length > 8 ? 'block' : 'none';
+    $('moreTwo').textContent = showAllTwo ? '접기' : '더 보기 (' + (list.length - 8) + '개)';
+  }
+  $('moreTwo').addEventListener('click', function () { showAllTwo = !showAllTwo; renderTwo(); });
+  $('tStart').addEventListener('change', function () { $('tEnd').min = this.value || S.today; });
+  $('addTwo').addEventListener('click', function () {
+    var q = { start: $('tStart').value, end: $('tEnd').value, off: tOff };
+    if (!q.start) return bad($('tMsg'), '시작 날짜를 골라 주세요.');
+    if (!q.off) return bad($('tMsg'), '쉬는 사람을 골라 주세요.');
+    call('savePicks', q, function (st) {
+      var v = st.saved, ds = v.dates;
+      $('tStart').value = ''; $('tEnd').value = ''; tOff = ''; renderTwo();
+      var m = $('tMsg'); m.className = 'msg ok';
+      m.textContent = '넣었습니다: ' + v.off + ' 쉼 · 2인(' + v.label + ') · ' + span(ds[0], ds[ds.length - 1]) + (ds.length > 1 ? ' 평일 ' + ds.length + '일' : '');
+      if (v.changed.length) m.appendChild(el('div', null, '다른 짝에서 바꾼 날: ' + v.changed.map(wd).join(', ')));
+      if (v.skipped.length) m.appendChild(el('div', 'offday', '건너뛴 날(이미 모두 쉬는 날): ' + v.skipped.map(function (s) { return wd(s.date) + ' ' + s.kind + ' · ' + s.name; }).join(', ')));
+    }, $('tMsg'));
+  });
   var showAllHolidays = false;
   $('moreHolidays').addEventListener('click', function () { showAllHolidays = !showAllHolidays; renderOff(); });
   $('hStart').addEventListener('change', function () { $('hEnd').min = this.value || S.today; });
